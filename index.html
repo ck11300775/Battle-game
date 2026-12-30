@@ -76,7 +76,7 @@ return M})();
 <script>
 (async () => {
   // 原版遊戲的檔名。如果 GitHub 上的檔名不同，只要改這一行
-  const GAME = "index.html";
+  const GAME = "original.html";
   const PATCHES = [
  [
   "attack(A){var _a2,_b2,_c2;",
@@ -108,7 +108,7 @@ return M})();
  ],
  [
   "Bg.step();for(let C of Bg.events)",
-  "Bg.step();for(let C of Bg.events)AC_.on&&AC_.event(C),"
+  "Bg.step();for(let C of Bg.events)AC_.on&&AC_.event(C);for(let C of Bg.events)"
  ],
  [
   "Et+=pz?0:A*(it?.25:x2_?2:1);",
@@ -136,7 +136,7 @@ return M})();
       const res = await fetch(url, { cache: "no-cache" });
       if (!res.ok) continue;
       let page = await res.text();
-      if (!page.includes("<title>沙場角鬥</title>")) continue;
+      if (!page.includes("<title>沙場角鬥</title>") || page.includes('id="mod"')) continue;
       found = url.href;
       missing = 0;
       for (const [from, to] of PATCHES) {
@@ -144,6 +144,11 @@ return M})();
         page = page.replace(from, () => to.replace("__MODULE__", () => mod));
       }
       if (missing) break;
+      // 寫入前先檢查接好的程式有沒有語法錯誤，避免開出壞掉的畫面
+      try {
+        for (const s of new DOMParser().parseFromString(page, "text/html").scripts)
+          if (!s.type) new Function(s.textContent);
+      } catch (e) { console.warn(e); missing = 1; break; }
       document.open();
       document.write(page);
       document.close();
@@ -151,7 +156,7 @@ return M})();
     } catch (e) { console.warn(e); }
   }
   if (found) {
-    msg.innerHTML = "原版遊戲更新過了，街機模組接不上（" + missing + " 個掛點找不到）。<br><a id='orig'>改玩原版</a>";
+    msg.innerHTML = "原版遊戲更新過了，街機模組接不上。<br><a id='orig'>改玩原版</a>";
     document.getElementById("orig").href = found;
   } else {
     msg.textContent = "找不到原版遊戲。請確認本檔和遊戲放在同一個資料夾，並把檔案裡的 GAME 改成遊戲檔名。";
